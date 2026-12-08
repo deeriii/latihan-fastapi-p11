@@ -12,6 +12,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+class MatkulIn(BaseModel):
+    kode: str = Field(..., min_length=3, max_length=15)
+    nama: str = Field(..., min_length=3, max_length=100)
+    sks: int = Field(..., ge=1, le=6)
+
+class MatkulOut(BaseModel):
+    kode: str
+    nama: str
+    sks: int
+
 DATA: list[dict] = [
     {"kode": "IF25-22014", "nama": "Pengembangan Aplikasi Web", "sks": 3},
     {"kode": "IF25-22017", "nama": "Pengembangan Aplikasi Mobile", "sks": 3},
@@ -46,5 +56,23 @@ def sapa(nama: str):
 
 
 # TODO 3: model MatkulIn dan POST /matkul (201, 409 bila kode sudah ada)
+@app.post("/matkul", status_code=201, response_model=MatkulOut)
+def tambah_matkul(item: MatkulIn):
+    for m in DATA:
+        if m["kode"].lower() == item.kode.lower():
+            raise HTTPException(status_code=409, detail=f"Kode mata kuliah '{item.kode}' sudah ada")
+    matkul_baru = item.model_dump()
+    DATA.append(matkul_baru)
+    return matkul_baru
+
 # TODO 4: PUT /matkul/{kode} dan DELETE /matkul/{kode} (204)
+@app.put("/matkul/{kode}", response_model=MatkulOut)
+def ubah_matkul(kode: str, item: MatkulIn):
+    for i, m in enumerate(DATA):
+        if m["kode"].lower() == kode.lower():
+            data_terbaru = item.model_dump()
+            DATA[i] = data_terbaru
+            return data_terbaru
+    raise HTTPException(status_code=404, detail=f"Mata kuliah dengan kode '{kode}' tidak ditemukan")
+
 # TODO tingkat 3: CORSMiddleware untuk http://localhost:3000
